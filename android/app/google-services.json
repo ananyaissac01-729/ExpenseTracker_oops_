@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "793313309286",
+    "project_id": "oops-f5e18",
+    "storage_bucket": "oops-f5e18.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:793313309286:android:5d0d4bc1572e9d582ff3a7",
+        "android_client_info": {
+          "package_name": "com.suzza.oops"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCjgXmUnxmwEA7Ti7dEIErh7jT4UCwMo-4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
