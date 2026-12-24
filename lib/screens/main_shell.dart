@@ -7,7 +7,10 @@ import 'package:oops/screens/home_screen.dart';
 import 'package:oops/screens/stats_screen.dart';
 import 'package:oops/screens/profile_screen.dart';
 import 'package:oops/services/gpay_scanner.dart';
+import 'package:oops/services/payment_parser.dart';
+import 'package:oops/widgets/direction_picker.dart';
 import 'package:oops/services/firestore_service.dart';
+import 'package:oops/services/storage_service.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -21,6 +24,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   final PageController _pageController = PageController();
   final GPayScanner _scanner = GPayScanner();
   final FirestoreService _firestore = FirestoreService();
+  late final Stream<List<Expense>> _expenseStream = _firestore.expenses;
   
   static const _channel = MethodChannel('app.spendr/share');
 
@@ -29,6 +33,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _checkForSharedImage();
+    _uploadOldEntries();
+  }
+
+  // Entries saved only on the phone by earlier versions are copied to the cloud once.
+  Future<void> _uploadOldEntries() async {
+    try {
+      final storage = StorageService();
+      for (final expense in await storage.loadExpenses()) {
+        await _firestore.saveExpense(expense);
+      }
+      await storage.markUploaded();
+    } catch (e) {
+      debugPrint('Upload of old entries failed, will retry next launch: $e');
+    }
   }
 
   @override
@@ -104,15 +122,33 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   void _addExpense(Expense expense) {
-    _firestore.saveExpense(expense); // Saved to Firestore
+    final messenger = ScaffoldMessenger.of(context);
+    _firestore.saveExpense(expense).then((_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Backed up successfully ☁️')),
+      );
+    }).catchError((Object e) {
+      messenger.showSnackBar(SnackBar(content: Text('Backup failed: $e')));
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Expense>>(
-      stream: _firestore.expenses,
+      stream: _expenseStream,
       builder: (context, snapshot) {
         final List<Expense> currentExpenses = snapshot.data ?? [];
+
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Could not load from the cloud:\n${snapshot.error}', textAlign: TextAlign.center),
+              ),
+            ),
+          );
+        }
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -122,7 +158,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               setState(() => _currentIndex = index);
             },
             children: [
-              HomeScreen(onExpenseAdded: _addExpense),
+              HomeScreen(
+                expenses: currentExpenses,
+                onAdd: _addExpense,
+                onDelete: _firestore.deleteExpense,
+              ),
               StatsScreen(expenses: currentExpenses),
               ProfileScreen(expenses: currentExpenses),
             ],
@@ -201,6 +241,9 @@ class _ScannedResultSheetState extends State<_ScannedResultSheet> {
     super.initState();
     _titleController = TextEditingController(text: widget.result.receiver ?? '');
     _amountController = TextEditingController(text: widget.result.amount?.toString() ?? '');
+    if (widget.result.direction == PaymentDirection.received) {
+      _selectedCategory = ExpenseCategory.received;
+    }
   }
 
   @override
@@ -233,16 +276,21 @@ class _ScannedResultSheetState extends State<_ScannedResultSheet> {
           children: [
             const Text('Verify Details 🔎', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
-            TextField(controller: _titleController, decoration: const InputDecoration(labelText: 'Paid to')),
+            TextField(controller: _titleController, decoration: InputDecoration(labelText: _selectedCategory.isIncome ? 'Received from' : 'Paid to')),
             const SizedBox(height: 16),
             TextField(controller: _amountController, decoration: const InputDecoration(labelText: 'Amount'), keyboardType: TextInputType.number),
+            const SizedBox(height: 16),
+            DirectionPicker(
+              selected: _selectedCategory,
+              onChanged: (cat) => setState(() => _selectedCategory = cat),
+            ),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () {
                 final expense = Expense(
                   id: DateTime.now().millisecondsSinceEpoch.toString(),
                   title: _titleController.text,
-                  amount: int.tryParse(_amountController.text) ?? 0,
+                  amount: double.tryParse(_amountController.text.replaceAll(',', ''))?.round() ?? 0,
                   category: _selectedCategory,
                   date: widget.result.date, 
                 );

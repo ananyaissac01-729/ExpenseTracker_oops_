@@ -27,7 +27,22 @@ class _LoginScreenState extends State<LoginScreen> {
         SnackBar(content: Text(e.message ?? "Login Failed")),
       );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+    final messenger = ScaffoldMessenger.of(context);
+    if (email.isEmpty) {
+      messenger.showSnackBar(const SnackBar(content: Text('Type your email first')));
+      return;
+    }
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      messenger.showSnackBar(const SnackBar(content: Text('Check your mail for a reset link')));
+    } on FirebaseAuthException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message ?? 'Could not send the link')));
     }
   }
 
@@ -43,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
         SnackBar(content: Text(e.message ?? "Sign up Failed")),
       );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -55,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text("Spendr 🚀", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+            const Text("Kakeibo 🚀", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
             const SizedBox(height: 40),
             TextField(
               controller: _emailController,
@@ -76,6 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ElevatedButton(onPressed: _signIn, child: const Text("Login")),
               ),
               TextButton(onPressed: _signUp, child: const Text("Create an Account")),
+              TextButton(onPressed: _resetPassword, child: const Text("Forgot password?")),
             ]
           ],
         ),

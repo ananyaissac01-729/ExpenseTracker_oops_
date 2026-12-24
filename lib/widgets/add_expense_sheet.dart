@@ -2,7 +2,7 @@
 import 'package:oops/constants/app_colors.dart';
 import 'package:oops/models/expense.dart';
 import 'package:oops/widgets/bordered_container.dart';
-import 'package:oops/widgets/category_pill.dart';
+import 'package:oops/widgets/direction_picker.dart';
 
 class AddExpenseSheet extends StatefulWidget {
   final Function(Expense) onAdd;
@@ -29,7 +29,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   final expense = Expense(
     id: DateTime.now().millisecondsSinceEpoch.toString(),
     title: _titleController.text,
-    amount: int.tryParse(_amountController.text) ?? 0, // Parse as INT
+    amount: double.tryParse(_amountController.text.replaceAll(',', ''))?.round() ?? 0, 
     category: _selectedCategory,
     date: DateTime.now(),
   );
@@ -73,29 +73,25 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Add Expense ✨', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.black)),
+                Text(_selectedCategory.isIncome ? 'Add Income 💰' : 'Add Expense ✨', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.black)),
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, color: AppColors.black)),
               ],
             ),
+            const SizedBox(height: 16),
+            DirectionPicker(
+              selected: _selectedCategory,
+              onChanged: (cat) => setState(() => _selectedCategory = cat),
+              outLabel: 'Expense',
+              inLabel: 'Income',
+            ),
             const SizedBox(height: 24),
-            const Text('What did you spend on?', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            Text(_selectedCategory.isIncome ? 'Where did it come from?' : 'What did you spend on?', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             const SizedBox(height: 8),
-            TextField(controller: _titleController, decoration: _inputDecoration('e.g. Coffee')),
+            TextField(controller: _titleController, decoration: _inputDecoration(_selectedCategory.isIncome ? 'e.g. Salary' : 'e.g. Coffee')),
             const SizedBox(height: 20),
             const Text('How much?', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             const SizedBox(height: 8),
             TextField(controller: _amountController, decoration: _inputDecoration('₹0'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
-            const SizedBox(height: 20),
-            const Text('Category', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8, runSpacing: 8,
-              children: ExpenseCategory.values.map((cat) => CategoryPill(
-                category: cat,
-                isSelected: _selectedCategory == cat,
-                onTap: () => setState(() => _selectedCategory = cat),
-              )).toList(),
-            ),
             const SizedBox(height: 28),
             GestureDetector(
               onTap: _submit,

@@ -10,7 +10,8 @@ enum ExpenseCategory {
   health('Health', '💊', AppColors.pastelGreen, false),
   books('Books', '🎒', AppColors.pastelPink, false),
   salary('Salary', '💰', AppColors.pastelGreen, true),
-  momma('From Momma', '💝', AppColors.pastelPink, true),
+  momma('Parents', '💝', AppColors.pastelPink, true),
+  received('Received', '📥', AppColors.pastelGreen, true),
   other('Other', '✨', AppColors.pastelMint, false);
 
   final String label;

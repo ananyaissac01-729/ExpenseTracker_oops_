@@ -4,7 +4,8 @@ import 'package:oops/constants/app_colors.dart';
 import 'package:oops/models/expense.dart';
 import 'package:oops/services/gpay_scanner.dart';
 import 'package:oops/widgets/bordered_container.dart';
-import 'package:oops/widgets/category_pill.dart';
+import 'package:oops/widgets/direction_picker.dart';
+import 'package:oops/services/payment_parser.dart';
 
 class ScanExpenseSheet extends StatefulWidget {
   final Function(Expense) onAdd;
@@ -56,6 +57,9 @@ class _ScanExpenseSheetState extends State<ScanExpenseSheet> {
         if (result.receiver != null) {
           _titleController.text = result.receiver!;
         }
+        if (result.direction == PaymentDirection.received) {
+          _selectedCategory = ExpenseCategory.received;
+        }
       }
     });
   }
@@ -82,6 +86,9 @@ class _ScanExpenseSheetState extends State<ScanExpenseSheet> {
         if (result.receiver != null) {
           _titleController.text = result.receiver!;
         }
+        if (result.direction == PaymentDirection.received) {
+          _selectedCategory = ExpenseCategory.received;
+        }
       }
     });
   }
@@ -94,7 +101,7 @@ class _ScanExpenseSheetState extends State<ScanExpenseSheet> {
       title: _titleController.text.isNotEmpty
           ? _titleController.text
           : 'GPay Payment',
-      amount: int.tryParse(_amountController.text) ?? 0,
+      amount: double.tryParse(_amountController.text.replaceAll(',', ''))?.round() ?? 0,
       category: _selectedCategory,
       date: DateTime.now(),
     );
@@ -155,21 +162,17 @@ class _ScanExpenseSheetState extends State<ScanExpenseSheet> {
             if (_isScanned) ...[
               if (_selectedImage != null) _ImagePreview(file: _selectedImage!),
               const SizedBox(height: 16),
-              _DetailField(controller: _titleController, label: 'Paid to', hint: 'e.g. Swiggy, Amazon'),
+              _DetailField(
+                controller: _titleController,
+                label: _selectedCategory.isIncome ? 'Received from' : 'Paid to',
+                hint: 'e.g. Swiggy, Amazon',
+              ),
               const SizedBox(height: 16),
               _DetailField(controller: _amountController, label: 'Amount', hint: '0', isAmount: true),
               const SizedBox(height: 16),
-              const Text('Category', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8, runSpacing: 8,
-                children: ExpenseCategory.values.map((cat) {
-                  return CategoryPill(
-                    category: cat,
-                    isSelected: _selectedCategory == cat,
-                    onTap: () => setState(() => _selectedCategory = cat),
-                  );
-                }).toList(),
+              DirectionPicker(
+                selected: _selectedCategory,
+                onChanged: (cat) => setState(() => _selectedCategory = cat),
               ),
               const SizedBox(height: 24),
               _SubmitButton(onTap: _submit),
@@ -311,7 +314,7 @@ class _SubmitButton extends StatelessWidget {
         borderWidth: 3, borderRadius: 14,
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: const Center(
-          child: Text('Save Expense 🚀', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.black)),
+          child: Text('Save 🚀', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.black)),
         ),
       ),
     );

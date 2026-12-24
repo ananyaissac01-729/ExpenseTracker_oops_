@@ -9,6 +9,12 @@ class StorageService {
     return File('${directory.path}/expenses.json');
   }
 
+  /// Keeps the old file as a backup, so it isn't uploaded again.
+  Future<void> markUploaded() async {
+    final file = await _localFile;
+    if (await file.exists()) await file.rename('${file.path}.uploaded');
+  }
+
   Future<void> saveExpenses(List<Expense> expenses) async {
     final file = await _localFile;
     final jsonList = expenses.map((exp) => {

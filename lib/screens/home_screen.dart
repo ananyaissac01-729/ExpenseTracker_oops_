@@ -11,22 +11,30 @@ import 'package:oops/widgets/fab_button.dart';
 import 'package:oops/widgets/add_expense_sheet.dart';
 import 'package:oops/widgets/doodle_decorations.dart';
 import 'package:oops/widgets/scan_expense_sheet.dart';
-import 'package:oops/services/storage_service.dart';
 
 class HomeScreen extends StatefulWidget {
-  final List<Expense>? sharedExpenses;
-  final Function(Expense)? onExpenseAdded;
+  final List<Expense> expenses;
+  final ValueChanged<Expense> onAdd;
+  final ValueChanged<String> onDelete;
 
-  const HomeScreen({super.key, this.sharedExpenses, this.onExpenseAdded});
+  const HomeScreen({super.key, required this.expenses, required this.onAdd, required this.onDelete});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<Expense> _expenses = [];
-  final StorageService _storage = StorageService();
+  // Swiped-away items are hidden at once, before the cloud list updates.
+  final Set<String> _deletedIds = {};
+  List<Expense> get _expenses => widget.expenses.where((e) => !_deletedIds.contains(e.id)).toList();
   
+  int get _monthSpent => _expenses
+      .where((e) =>
+          !e.category.isIncome &&
+          e.date.year == _selectedDay.year &&
+          e.date.month == _selectedDay.month)
+      .fold(0, (sum, e) => sum + e.amount);
+
   DateTime _focusedDay = DateTime.now();
   DateTime _selectedDay = DateTime.now();
   bool _showCalendar = false;
@@ -41,28 +49,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return dayList;
   }
 
-  // 2. BALANCE: Income (+) minus Expenses (-)
+  // Money left at the end of the selected day
   int get _balance {
-    int income = 0;
-    int spent = 0;
-    for (var exp in _filteredExpenses) {
-      if (exp.category.isIncome) income += exp.amount;
-      else spent += exp.amount;
-    }
-    return income - spent;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadExpenses();
-  }
-
-  Future<void> _loadExpenses() async {
-    final expenses = await _storage.loadExpenses();
-    setState(() {
-      _expenses = expenses;
-    });
+    final day = DateUtils.dateOnly(_selectedDay);
+    return _expenses
+        .where((e) => !DateUtils.dateOnly(e.date).isAfter(day))
+        .fold(0, (sum, e) => sum + (e.category.isIncome ? e.amount : -e.amount));
   }
 
   void _changeDay(int days) {
@@ -72,15 +64,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _addExpense(Expense expense) {
-    setState(() => _expenses.insert(0, expense));
-    _storage.saveExpenses(_expenses);
-    widget.onExpenseAdded?.call(expense);
-  }
-
   void _deleteExpense(String id) {
-    setState(() => _expenses.removeWhere((exp) => exp.id == id));
-    _storage.saveExpenses(_expenses);
+    setState(() => _deletedIds.add(id));
+    widget.onDelete(id);
   }
 
   String _getGreeting() {
@@ -183,10 +169,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       const SizedBox(height: 20),
                       // TOTAL CARD: Displays the calculated Balance
+                      if (!_showCalendar)
                       TotalCard(
                         totalAmount: _balance, 
-                        label: isSameDay(_selectedDay, DateTime.now()) ? "Today's Balance" : "Balance for ${DateFormat('MMM d').format(_selectedDay)}",
-                        transactionCount: _filteredExpenses.length
+                        label: isSameDay(_selectedDay, DateTime.now())
+                        ? "Current Balance"
+                        : "Balance on ${DateFormat('d MMM').format(_selectedDay)}",
+                        transactionCount: _filteredExpenses.length,
+                        monthSpent: _monthSpent,
                       ),
                     ],
                   ),
@@ -283,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => AddExpenseSheet(onAdd: _addExpense),
+      builder: (ctx) => AddExpenseSheet(onAdd: widget.onAdd),
     );
   }
 
@@ -292,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => ScanExpenseSheet(onAdd: _addExpense),
+      builder: (ctx) => ScanExpenseSheet(onAdd: widget.onAdd),
     );
   }
 }

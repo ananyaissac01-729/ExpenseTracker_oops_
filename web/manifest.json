@@ -1,6 +1,6 @@
 {
-    "name": "oops",
-    "short_name": "oops",
+    "name": "Kakeibo",
+    "short_name": "Kakeibo",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -31,8 +31,7 @@ class FirestoreService {
       final user = FirebaseAuth.instance.currentUser;
       
       if (user == null) {
-        debugPrint("❌ CLOUD ERROR: You are not logged in! Login first.");
-        return;
+        throw StateError('You are not logged in');
       }
 
       debugPrint("🚀 CLOUD: Attempting to save to users/${user.uid}/expenses/${expense.id}");
@@ -47,6 +46,7 @@ class FirestoreService {
       debugPrint("✅ CLOUD: Save Successful!");
     } catch (e) {
       debugPrint("❌ CLOUD ERROR: $e");
+      rethrow;
     }
   }
 

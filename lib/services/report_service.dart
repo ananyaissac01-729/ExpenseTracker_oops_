@@ -21,13 +21,12 @@ class ReportService {
 
     // Build PDF UI
     pdf.addPage(
-      pw.Page(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
         build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text('Oops! Account Report', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+          return [
+              pw.Text('Kakeibo Account Report', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
               pw.Text(title, style: const pw.TextStyle(fontSize: 16, color: PdfColors.grey)),
               pw.SizedBox(height: 20),
               
@@ -69,19 +68,19 @@ class ReportService {
                   ],
                 ),
               )),
-            ],
-          );
+          ];
         },
       ),
     );
 
     // Save and Share
     final output = await getTemporaryDirectory();
-    final file = File("${output.path}/Oops_Report.pdf");
+    final today = DateFormat('dd-MM-yyyy').format(DateTime.now());
+    final file = File("${output.path}/Kakeibo_Report_$today.pdf");
     await file.writeAsBytes(await pdf.save());
     
     // Open the "Share" menu (WhatsApp/Email/etc)
-    await Share.shareXFiles([XFile(file.path)], text: 'Here is my $title from Oops! 💸');
+    await Share.shareXFiles([XFile(file.path)], text: 'Here is my $title from Kakeibo! 💸');
   }
 
   pw.Widget _pdfStat(String label, String val) {

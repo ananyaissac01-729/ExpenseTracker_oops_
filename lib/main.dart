@@ -76,7 +76,7 @@ class OopsApp extends StatelessWidget {
 
     // 3. REMOVED ValueListenableBuilder and darkTheme block
     return MaterialApp(
-      title: 'Oops',
+      title: 'Kakeibo',
       themeMode: ThemeMode.light, // Locked to Light Mode
       debugShowCheckedModeBanner: false,
       
@@ -87,7 +87,18 @@ class OopsApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.lime),
       ),
       
-      home: const LockScreen(child: MainShell()),
+      home: LockScreen(
+        child: StreamBuilder<User?>(
+          stream: FirebaseAuth.instance.authStateChanges(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
+            final user = snapshot.data;
+            return user == null ? const LoginScreen() : MainShell(key: ValueKey(user.uid));
+          },
+        ),
+      ),
     );
   }
 }

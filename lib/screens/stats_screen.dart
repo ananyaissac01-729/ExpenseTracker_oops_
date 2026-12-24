@@ -44,6 +44,13 @@ class _StatsScreenState extends State<StatsScreen> {
 
   int get _totalSpending => _filteredExpenses.fold(0, (sum, exp) => sum + exp.amount);
 
+  int get _totalReceived => widget.expenses
+      .where((e) =>
+          e.category.isIncome &&
+          e.date.year == _selectedDate.year &&
+          (_isYearlyView || e.date.month == _selectedDate.month))
+      .fold(0, (sum, e) => sum + e.amount);
+
   // 3. NET SAVINGS: Income - Expenses
   int get _netBalance {
     int income = 0;
@@ -151,6 +158,28 @@ class _StatsScreenState extends State<StatsScreen> {
                   Text(_netBalance >= 0 ? 'Net Savings 💰' : 'Overspent ⚠️', style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text('₹${_netBalance.abs()}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
                 ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // RECEIVED AND SPENT
+            BorderedContainer(
+              backgroundColor: AppColors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    Text('Received: ₹$_totalReceived',
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF2E7D32))),
+                    Text('Spent: ₹$_totalSpending',
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.red)),
+                  ],
+                ),
               ),
             ),
 

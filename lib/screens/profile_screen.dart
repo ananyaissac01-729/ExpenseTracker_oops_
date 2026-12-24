@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:oops/constants/app_colors.dart';
 import 'package:oops/models/expense.dart';
 import 'package:oops/widgets/bordered_container.dart';
@@ -11,13 +12,13 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.expenses});
 
   // Helper logic to calculate dynamic stats
-  int get _monthlyCount => expenses.where((e) => e.date.month == DateTime.now().month).length;
+  int get _monthlyCount => expenses.where((e) => e.date.year == DateTime.now().year && e.date.month == DateTime.now().month).length;
   int get _allTimeCount => expenses.length;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
@@ -37,7 +38,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             const Text('Suzza', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.black)),
-            const Text('Expense Tracker Pro', style: TextStyle(fontSize: 14, color: AppColors.grayText)),
+            const Text('Kakeibo', style: TextStyle(fontSize: 14, color: AppColors.grayText)),
             const SizedBox(height: 30),
 
             // Dynamic Stats Row
@@ -60,7 +61,9 @@ class ProfileScreen extends StatelessWidget {
             }),
             
             const SizedBox(height: 10),
-            _settingsTile('☁️', 'Backup to Drive', 'Coming Soon', null),
+            _settingsTile('☁️', 'Cloud Backup', FirebaseAuth.instance.currentUser?.email ?? '', null),
+            const SizedBox(height: 10),
+            _settingsTile('🚪', 'Log out', 'Log in again to restore your data', () => FirebaseAuth.instance.signOut()),
             const SizedBox(height: 10),
             _settingsTile('🔒', 'Fingerprint Lock', 'Enabled', null),
           ],

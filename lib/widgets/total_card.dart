@@ -4,12 +4,14 @@ import 'package:oops/constants/app_colors.dart';
 class TotalCard extends StatelessWidget {
   final int totalAmount;
   final int transactionCount;
+  final int monthSpent;
   final String label; // Allows switching between "Total Spent" and "Remaining Balance"
 
   const TotalCard({
     super.key,
     required this.totalAmount,
     required this.transactionCount,
+    required this.monthSpent,
     this.label = "Remaining Balance",
   });
 
@@ -69,13 +71,12 @@ class TotalCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              // Transactions Count Chip
               _buildSmallChip('$transactionCount items'),
-              const SizedBox(width: 8),
-              // Month Indicator Chip
-              _buildSmallChip('This month'),
+              _buildSmallChip('Spent this month: ₹$monthSpent'),
             ],
           ),
         ],
